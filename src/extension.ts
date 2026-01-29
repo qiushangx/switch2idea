@@ -42,6 +42,19 @@ function getMacRiderPath(): string {
 	return 'Rider';
 }
 
+function getMacAppExecutable(appPath: string, executableName: string): string | null {
+	if (!appPath.endsWith('.app')) {
+		return null;
+	}
+
+	const executablePath = `${appPath}/Contents/MacOS/${executableName}`;
+	if (fs.existsSync(executablePath)) {
+		return executablePath;
+	}
+
+	return null;
+}
+
 function executeCommand(command: string): Promise<void> {
 	return new Promise((resolve, reject) => {
 		const childProcess = exec(command, (error, stdout, stderr) => {
@@ -86,7 +99,7 @@ export function activate(context: vscode.ExtensionContext) {
 			const editor = vscode.window.activeTextEditor;
 			if (editor && editor.document.uri.fsPath === filePath) {
 				line = editor.selection.active.line + 1;
-				column = editor.selection.active.character;
+				column = editor.selection.active.character + 1;
 			}
 		} else {
 			const editor = vscode.window.activeTextEditor;
@@ -96,7 +109,7 @@ export function activate(context: vscode.ExtensionContext) {
 			}
 			filePath = editor.document.uri.fsPath;
 			line = editor.selection.active.line + 1;
-			column = editor.selection.active.character;
+			column = editor.selection.active.character + 1;
 		}
 
 		const config = vscode.workspace.getConfiguration('switch2idea');
@@ -183,7 +196,7 @@ export function activate(context: vscode.ExtensionContext) {
 			const editor = vscode.window.activeTextEditor;
 			if (editor && editor.document.uri.fsPath === filePath) {
 				line = editor.selection.active.line + 1;
-				column = editor.selection.active.character;
+				column = editor.selection.active.character + 1;
 			}
 		} else {
 			const editor = vscode.window.activeTextEditor;
@@ -193,7 +206,7 @@ export function activate(context: vscode.ExtensionContext) {
 			}
 			filePath = editor.document.uri.fsPath;
 			line = editor.selection.active.line + 1;
-			column = editor.selection.active.character;
+			column = editor.selection.active.character + 1;
 		}
 
 		const config = vscode.workspace.getConfiguration('switch2idea');
@@ -212,7 +225,15 @@ export function activate(context: vscode.ExtensionContext) {
 		let command: string;
 		if (os.platform() === 'darwin') {
 			const riderUrl = `rider://open?file=${encodeURIComponent(filePath)}&line=${line}&column=${column}`;
-			command = `open -a "${riderPath}" "${riderUrl}"`;
+			const riderExecutable = getMacAppExecutable(riderPath, 'rider');
+
+			if (riderExecutable) {
+				command = `"${riderExecutable}" --line ${line} --column ${column} "${filePath}"`;
+			} else if (fs.existsSync(riderPath)) {
+				command = `"${riderPath}" --line ${line} --column ${column} "${filePath}"`;
+			} else {
+				command = `open -a "${riderPath}" "${riderUrl}"`;
+			}
 		} else {
 			command = `"${riderPath}" --line ${line} --column ${column} "${filePath}"`;
 		}
