@@ -27,6 +27,21 @@ function getMacIdeaPath(): string {
 	return 'IntelliJ IDEA';
 }
 
+function getMacRiderPath(): string {
+	const commonPaths = [
+		'/Applications/Rider.app',
+		`${os.homedir()}/Applications/Rider.app`,
+	];
+
+	for (const path of commonPaths) {
+		if (fs.existsSync(path)) {
+			return path;
+		}
+	}
+
+	return 'Rider';
+}
+
 function executeCommand(command: string): Promise<void> {
 	return new Promise((resolve, reject) => {
 		const childProcess = exec(command, (error, stdout, stderr) => {
@@ -158,8 +173,63 @@ export function activate(context: vscode.ExtensionContext) {
 		}
 	});
 
+	let openFileInRiderDisposable = vscode.commands.registerCommand('Switch2IDEA.openFileInRider', async (uri?: vscode.Uri) => {
+		let filePath: string;
+		let line = 1;
+		let column = 1;
+
+		if (uri) {
+			filePath = uri.fsPath;
+			const editor = vscode.window.activeTextEditor;
+			if (editor && editor.document.uri.fsPath === filePath) {
+				line = editor.selection.active.line + 1;
+				column = editor.selection.active.character;
+			}
+		} else {
+			const editor = vscode.window.activeTextEditor;
+			if (!editor) {
+				vscode.window.showErrorMessage('No active editor!');
+				return;
+			}
+			filePath = editor.document.uri.fsPath;
+			line = editor.selection.active.line + 1;
+			column = editor.selection.active.character;
+		}
+
+		const config = vscode.workspace.getConfiguration('switch2idea');
+		let riderPath = config.get<string>('riderPath');
+
+		if (!riderPath) {
+			if (os.platform() === 'darwin') {
+				riderPath = getMacRiderPath();
+			} else if (os.platform() === 'win32') {
+				riderPath = 'C:\\Program Files\\JetBrains\\Rider\\bin\\rider64.exe';
+			} else {
+				riderPath = 'rider';
+			}
+		}
+
+		let command: string;
+		if (os.platform() === 'darwin') {
+			const riderUrl = `rider://open?file=${encodeURIComponent(filePath)}&line=${line}&column=${column}`;
+			command = `open -a "${riderPath}" "${riderUrl}"`;
+		} else {
+			command = `"${riderPath}" --line ${line} --column ${column} "${filePath}"`;
+		}
+
+		console.log('Executing command:', command);
+
+		try {
+			await executeCommand(command);
+		} catch (error) {
+			const err = error as Error;
+			vscode.window.showErrorMessage(`Failed to open Rider: ${err.message}`);
+		}
+	});
+
 	context.subscriptions.push(openFileDisposable);
 	context.subscriptions.push(openProjectDisposable);
+	context.subscriptions.push(openFileInRiderDisposable);
 }
 
 export function deactivate() {}

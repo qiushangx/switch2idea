@@ -35,6 +35,10 @@
         "title": "Open File in IDEA"
       },
       {
+        "command": "Switch2IDEA.openFileInRider",
+        "title": "Open File in Rider"
+      },
+      {
         "command": "Switch2IDEA.openProjectInIDEA",
         "title": "Open Project in IDEA"
       }
@@ -59,6 +63,11 @@
           "type": "string",
           "default": "",
           "description": "IDEA executable path"
+        },
+        "switch2idea.riderPath": {
+          "type": "string",
+          "default": "",
+          "description": "Rider executable path"
         }
       }
     },
@@ -67,11 +76,19 @@
         {
           "command": "Switch2IDEA.openFileInIDEA",
           "group": "navigation"
+        },
+        {
+          "command": "Switch2IDEA.openFileInRider",
+          "group": "navigation"
         }
       ],
       "explorer/context": [
         {
           "command": "Switch2IDEA.openFileInIDEA",
+          "group": "navigation"
+        },
+        {
+          "command": "Switch2IDEA.openFileInRider",
           "group": "navigation"
         },
         {
